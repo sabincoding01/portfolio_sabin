@@ -5,21 +5,18 @@ import { useFirestoreCrud } from "@/hooks/use-firestore-crud";
 import { COLLECTIONS } from "@/lib/firebase";
 import { seedProjects } from "@/data/seed";
 import { CrudTable } from "@/components/admin/crud-table";
+import { AdminFormDialog } from "@/components/admin/admin-form-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import ImageUpload from "@/components/ui/image-upload";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { slugify } from "@/lib/utils";
+import { isPersistableImageUrl } from "@/lib/upload";
 import type { Project } from "@/types";
 import { Plus } from "lucide-react";
 import { AdminHeader } from "@/components/admin/admin-header";
+import { toast } from "sonner";
 
 const empty: Omit<Project, "id"> = {
   slug: "",
@@ -39,6 +36,7 @@ export default function AdminProjectsPage() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Project | null>(null);
   const [form, setForm] = useState(empty);
+  const [saving, setSaving] = useState(false);
 
   const openCreate = () => {
     setEditing(null);
@@ -70,33 +68,42 @@ export default function AdminProjectsPage() {
     const data = {
       ...form,
       slug: form.slug || slugify(form.title),
-      technologies:
-        typeof form.technologies === "string"
-          ? (form.technologies as unknown as string)
-              .split(",")
-              .map((t) => t.trim())
-          : form.technologies,
+      technologies: Array.isArray(form.technologies)
+        ? form.technologies
+        : String(form.technologies)
+            .split(",")
+            .map((t) => t.trim())
+            .filter(Boolean),
     };
-    if (
-      data.thumbnail &&
-      (String(data.thumbnail).startsWith("blob:") ||
-        String(data.thumbnail).startsWith("data:"))
-    ) {
-      return alert(
-        "Please upload the thumbnail to Firebase Storage or use a public URL instead of a local preview.",
-      );
+
+    if (!data.title?.trim()) {
+      toast.error("Title is required");
+      return;
     }
-    if (editing) await update(editing.id, data);
-    else await create(data);
-    setOpen(false);
+
+    if (!isPersistableImageUrl(data.thumbnail)) {
+      toast.error(
+        "Upload the thumbnail to storage or use a public URL before saving.",
+      );
+      return;
+    }
+
+    setSaving(true);
+    try {
+      if (editing) await update(editing.id, data);
+      else await create(data);
+      setOpen(false);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
     <div className="max-w-6xl">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-6">
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <AdminHeader
           title="Projects"
-          description="Add portfolio projects with thumbnails, tech stack, GitHub and live links, and case study content."
+          description="Manage portfolio projects with Netlify Blob thumbnails, tech stack, and links."
         />
         <Button variant="gradient" onClick={openCreate} className="shrink-0">
           <Plus className="h-4 w-4" /> Add Project
@@ -109,6 +116,21 @@ export default function AdminProjectsPage() {
         columns={[
           { key: "title", label: "Title" },
           {
+            key: "thumbnail",
+            label: "Thumbnail",
+            render: (p) =>
+              p.thumbnail ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={p.thumbnail}
+                  alt=""
+                  className="h-10 w-16 rounded object-cover"
+                />
+              ) : (
+                "—"
+              ),
+          },
+          {
             key: "featured",
             label: "Featured",
             render: (p) => (p.featured ? "Yes" : "No"),
@@ -118,64 +140,74 @@ export default function AdminProjectsPage() {
         onDelete={remove}
       />
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{editing ? "Edit" : "Add"} Project</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-3">
+      <AdminFormDialog
+        open={open}
+        onOpenChange={setOpen}
+        title={editing ? "Edit Project" : "Add Project"}
+        onSave={handleSave}
+        saving={saving}
+        className="sm:max-w-2xl"
+      >
+        <div className="space-y-4">
+          <div>
+            <Label htmlFor="proj-title">Title</Label>
+            <Input
+              id="proj-title"
+              value={form.title}
+              onChange={(e) => setForm({ ...form, title: e.target.value })}
+            />
+          </div>
+          <div>
+            <Label htmlFor="proj-slug">Slug</Label>
+            <Input
+              id="proj-slug"
+              value={form.slug}
+              onChange={(e) => setForm({ ...form, slug: e.target.value })}
+              placeholder="auto-generated from title"
+            />
+          </div>
+          <div>
+            <Label htmlFor="proj-desc">Description</Label>
+            <Textarea
+              id="proj-desc"
+              value={form.description}
+              onChange={(e) =>
+                setForm({ ...form, description: e.target.value })
+              }
+              rows={3}
+            />
+          </div>
+          <ImageUpload
+            value={form.thumbnail || null}
+            onChange={(url) => setForm({ ...form, thumbnail: url ?? "" })}
+            label="Project thumbnail"
+            hint="Uploaded to Netlify Blob storage. JPEG, PNG, WebP, GIF, or AVIF up to 5MB."
+          />
+          <div>
+            <Label htmlFor="proj-tech">Technologies (comma-separated)</Label>
+            <Input
+              id="proj-tech"
+              value={
+                Array.isArray(form.technologies)
+                  ? form.technologies.join(", ")
+                  : ""
+              }
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  technologies: e.target.value
+                    .split(",")
+                    .map((t) => t.trim())
+                    .filter(Boolean),
+                })
+              }
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <Label>Title</Label>
+              <Label htmlFor="proj-github">GitHub URL</Label>
               <Input
-                value={form.title}
-                onChange={(e) => setForm({ ...form, title: e.target.value })}
-              />
-            </div>
-            <div>
-              <Label>Slug</Label>
-              <Input
-                value={form.slug}
-                onChange={(e) => setForm({ ...form, slug: e.target.value })}
-                placeholder="auto-generated"
-              />
-            </div>
-            <div>
-              <Label>Description</Label>
-              <Textarea
-                value={form.description}
-                onChange={(e) =>
-                  setForm({ ...form, description: e.target.value })
-                }
-              />
-            </div>
-            <div>
-              <Label>Thumbnail</Label>
-              <ImageUpload
-                value={form.thumbnail ?? null}
-                onChange={(url) => setForm({ ...form, thumbnail: url ?? "" })}
-              />
-            </div>
-            <div>
-              <Label>Technologies (comma-separated)</Label>
-              <Input
-                value={
-                  Array.isArray(form.technologies)
-                    ? form.technologies.join(", ")
-                    : ""
-                }
-                onChange={(e) =>
-                  setForm({
-                    ...form,
-                    technologies: e.target.value
-                      .split(",")
-                      .map((t) => t.trim()) as unknown as string[],
-                  })
-                }
-              />
-            </div>
-            <div>
-              <Label>GitHub URL</Label>
-              <Input
+                id="proj-github"
                 value={form.githubUrl ?? ""}
                 onChange={(e) =>
                   setForm({ ...form, githubUrl: e.target.value })
@@ -183,37 +215,39 @@ export default function AdminProjectsPage() {
               />
             </div>
             <div>
-              <Label>Live URL</Label>
+              <Label htmlFor="proj-live">Live URL</Label>
               <Input
+                id="proj-live"
                 value={form.liveUrl ?? ""}
-                onChange={(e) => setForm({ ...form, liveUrl: e.target.value })}
-              />
-            </div>
-            <div>
-              <Label>Case Study</Label>
-              <Textarea
-                value={form.caseStudy ?? ""}
                 onChange={(e) =>
-                  setForm({ ...form, caseStudy: e.target.value })
+                  setForm({ ...form, liveUrl: e.target.value })
                 }
               />
             </div>
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={form.featured}
-                onChange={(e) =>
-                  setForm({ ...form, featured: e.target.checked })
-                }
-              />{" "}
-              Featured
-            </label>
-            <Button variant="gradient" className="w-full" onClick={handleSave}>
-              Save
-            </Button>
           </div>
-        </DialogContent>
-      </Dialog>
+          <div>
+            <Label htmlFor="proj-case">Case study</Label>
+            <Textarea
+              id="proj-case"
+              value={form.caseStudy ?? ""}
+              onChange={(e) =>
+                setForm({ ...form, caseStudy: e.target.value })
+              }
+              rows={4}
+            />
+          </div>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={form.featured}
+              onChange={(e) =>
+                setForm({ ...form, featured: e.target.checked })
+              }
+            />
+            Featured project
+          </label>
+        </div>
+      </AdminFormDialog>
     </div>
   );
 }

@@ -168,6 +168,11 @@ export const seedBlogPosts: BlogPost[] = [
     featured: true,
     publishedAt: "2025-04-01",
     author: "Sabin Timalsina",
+    seoTitle: "Why React and Next.js for Client Projects",
+    seoDescription:
+      "A practical look at developer experience, performance, and hiring advantages when choosing React and Next.js.",
+    likes: 12,
+    commentsEnabled: true,
   },
   {
     id: "2",
@@ -176,10 +181,15 @@ export const seedBlogPosts: BlogPost[] = [
     excerpt: "Lessons from training 120+ students in Nepal.",
     content:
       "# Teaching Front-End\n\nGreat trainers combine empathy, structure, and hands-on projects...",
+    coverImage: "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1200&q=80",
     categories: ["Teaching"],
     tags: ["education", "training"],
     publishedAt: "2025-03-15",
     author: "Sabin Timalsina",
+    seoDescription:
+      "Lessons from training 120+ students in Nepal on teaching front-end development effectively.",
+    likes: 8,
+    commentsEnabled: true,
   },
 ];
 

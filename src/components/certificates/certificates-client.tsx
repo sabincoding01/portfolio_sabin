@@ -73,7 +73,8 @@ export function CertificatesClient({
             {cert.imageUrl && !broken[cert.id] && (
               <div className="relative aspect-[4/3]">
                 {cert.imageUrl.startsWith("blob:") ||
-                cert.imageUrl.startsWith("data:") ? (
+                cert.imageUrl.startsWith("data:") ||
+                cert.imageUrl.startsWith("/api/images/") ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={cert.imageUrl}
@@ -116,13 +117,25 @@ export function CertificatesClient({
                       <DialogTitle>{cert.title}</DialogTitle>
                     </DialogHeader>
                     {cert.imageUrl && (
-                      <div className="relative aspect-video w-full">
-                        <Image
-                          src={cert.imageUrl}
-                          alt={cert.title}
-                          fill
-                          className="object-contain"
-                        />
+                      <div className="relative aspect-video w-full overflow-hidden rounded-lg">
+                        {cert.imageUrl.startsWith("blob:") ||
+                        cert.imageUrl.startsWith("data:") ||
+                        cert.imageUrl.startsWith("/api/images/") ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={cert.imageUrl}
+                            alt={cert.title}
+                            className="mx-auto max-h-[70vh] w-full object-contain"
+                          />
+                        ) : (
+                          <Image
+                            src={cert.imageUrl}
+                            alt={cert.title}
+                            fill
+                            className="object-contain"
+                            sizes="800px"
+                          />
+                        )}
                       </div>
                     )}
                     <p className="text-sm text-muted-foreground">

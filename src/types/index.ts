@@ -86,6 +86,18 @@ export interface BlogPost {
   featured?: boolean;
   publishedAt: string;
   author?: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  likes?: number;
+  commentsEnabled?: boolean;
+}
+
+export interface BlogComment {
+  id: string;
+  postSlug: string;
+  name: string;
+  message: string;
+  createdAt: string;
 }
 
 export interface Testimonial {

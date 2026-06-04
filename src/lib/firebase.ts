@@ -66,4 +66,6 @@ export const COLLECTIONS = {
   settings: "settings",
   analytics: "analytics",
   contacts: "contacts",
+  blogComments: "blogComments",
+  blogLikeVotes: "blogLikeVotes",
 } as const;

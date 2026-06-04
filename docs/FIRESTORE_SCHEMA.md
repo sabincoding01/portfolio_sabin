@@ -70,6 +70,25 @@
 | featured | boolean? |
 | publishedAt | string |
 | author | string? |
+| seoTitle | string? |
+| seoDescription | string? |
+| likes | number? |
+| commentsEnabled | boolean? |
+
+### `blogComments`
+| Field | Type |
+|-------|------|
+| postSlug | string |
+| name | string |
+| message | string |
+| createdAt | string (ISO) |
+
+### `blogLikeVotes`
+| Field | Type |
+|-------|------|
+| slug | string |
+| fingerprint | string |
+| createdAt | string (ISO) |
 
 ### `gallery`
 | Field | Type |

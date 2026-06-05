@@ -33,7 +33,7 @@ import type {
 } from "@/types";
 
 function mapDoc<T>(id: string, data: DocumentData): T {
-  return { id, ...data } as T;
+  return { ...data, id } as T;
 }
 
 async function fetchCollection<T>(

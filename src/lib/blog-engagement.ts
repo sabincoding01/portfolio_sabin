@@ -99,12 +99,12 @@ export async function getComments(slug: string): Promise<BlogComment[]> {
       orderBy("createdAt", "desc"),
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as BlogComment);
+    return snap.docs.map((d) => ({ ...d.data(), id: d.id }) as BlogComment);
   } catch {
     const snap = await getDocs(
       query(collection(db, COLLECTIONS.blogComments), where("postSlug", "==", slug)),
     );
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as BlogComment);
+    return snap.docs.map((d) => ({ ...d.data(), id: d.id }) as BlogComment);
   }
 }
 

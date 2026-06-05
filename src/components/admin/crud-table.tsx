@@ -36,6 +36,11 @@ export function CrudTable<T extends { id: string }>({
     );
   }
 
+  // Filter out any items with duplicate IDs to prevent duplicate key runtime warnings/errors in React
+  const uniqueItems = items.filter(
+    (item, index, self) => self.findIndex((i) => i.id === item.id) === index
+  );
+
   return (
     <Card className="overflow-hidden">
       <div className="overflow-x-auto">
@@ -51,7 +56,7 @@ export function CrudTable<T extends { id: string }>({
             </tr>
           </thead>
           <tbody>
-            {items.map((item) => (
+            {uniqueItems.map((item) => (
               <tr key={item.id} className="border-b border-border hover:bg-muted/30">
                 {columns.map((col) => (
                   <td key={String(col.key)} className="px-4 py-3">
@@ -79,7 +84,7 @@ export function CrudTable<T extends { id: string }>({
           </tbody>
         </table>
       </div>
-      {items.length === 0 && (
+      {uniqueItems.length === 0 && (
         <p className="p-8 text-center text-muted-foreground">No items yet. Add one above.</p>
       )}
     </Card>
